@@ -12,8 +12,8 @@ Visualization Manager:
       Name: Grid
       Enabled: true
     - Class: rviz_default_plugins/PointCloud2
-      Name: Registered cloud
-      Enabled: true
+      Name: Live registered scan
+      Enabled: false
       Topic:
         Value: /cloud_registered
         Reliability Policy: Best Effort
@@ -25,6 +25,31 @@ Visualization Manager:
       Color Transformer: AxisColor
       Axis: Z
       Decay Time: 120
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Accumulated 3D map
+      Enabled: true
+      Topic:
+        Value: /Laser_map
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 1
+      Size (m): 0.04
+      Style: Points
+      Color Transformer: AxisColor
+      Axis: Z
+      Decay Time: 0
+    - Class: rviz_default_plugins/Odometry
+      Name: Estimated robot pose
+      Enabled: true
+      Topic:
+        Value: /Odometry
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 1
+      Keep: 1
+      Shape: Arrow
     - Class: rviz_default_plugins/Path
       Name: LIO path
       Enabled: true

@@ -112,3 +112,9 @@ RobotとOperator PCで同じ`ROS_DOMAIN_ID`、`rmw_fastrtps_cpp`、discovery
 ros2 launch sanehal_bringup sanehal.launch.py use_mock_hardware:=true \
   start_lidar:=false start_pointcloud_to_laserscan:=false start_slam:=false
 ```
+
+## 実機なしで3D LiDAR SLAMを試す
+
+Gazebo Harmonic上の仮想SANEHAL・16層LiDAR・IMUを使う手順は
+[`sanehal_sim/README.md`](sanehal_sim/README.md)を参照してください。
+実機のDynamixel／JT16ドライバーを起動せず、FAST-LIO2のROS 2移植版を評価できます。

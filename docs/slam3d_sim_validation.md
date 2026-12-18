@@ -94,3 +94,15 @@ Dockerでは固定コミットのソースアーカイブを取得する。ikd-T
 センサーは無雑音なので、この数値を実機の精度として扱わない。
 
 ![直進・旋回試験の点群地図と軌跡](images/slam3d_keyboard_mapping.png)
+
+## 配信停止を検出する回帰試験（2026-12-18）
+
+Jazzyの隔離コンテナで、GazeboとFAST-LIOをheadless起動した。
+`check_sim.py --drive --require-lio` の通常走行では正解移動量0.29965 m、
+推定移動量0.29474 m、点群10.0 Hz、IMU 199.8 Hz、LIO 9.8 Hzでエラーはなかった。
+
+同じ環境で再度走行試験を開始し、直進中にコンテナ内の
+`fastlio_mapping` だけをSIGSTOPで一時停止した。Gazeboの時計は進み続ける。
+以前は配信停止前のサンプル間隔だけで合格することがあった。修正後は
+`lio: stale for more than 0.5 s` で試験が中断し、終了コードは1、
+停止後の車輪オドメトリの前進速度は約0 m/sだった。

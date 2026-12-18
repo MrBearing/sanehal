@@ -90,6 +90,10 @@ docker compose -f compose.sim.yaml exec sim bash -lc \
 ```
 
 `errors: []`ならこの短い試験は成功です。時刻リセット後はFast-LIOも再起動します。
+全必須トピックがそろってから共通の観測時間で受信レートを計算します。
+必須トピックの時刻が進まない場合、配信間隔や最新データの遅れが0.5シミュレーション秒を
+超えた場合、または時計が逆行した場合は試験を中断します。
+`--require-lio` 指定時は `/Odometry` も必須です。走行試験の中断時は停止指令を送ります。
 走行指令は既存と同じ`/sanehal_base_controller/cmd_vel`の`TwistStamped`です。
 起動直後は数秒間静止させ、IMU初期化を待ってください。
 

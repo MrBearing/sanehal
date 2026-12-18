@@ -15,6 +15,58 @@ from sensor_msgs.msg import Imu, PointCloud2
 from sensor_msgs_py import point_cloud2
 
 
+EXPECTED_HZ = {'cloud': 10, 'imu': 200, 'truth': 50, 'wheel': 50, 'lio': 10}
+MAX_GAP = 0.5  # Simulation seconds, including up to five LiDAR periods.
+
+
+class Measurement:
+    """Monitor required inputs over one common simulation-time window."""
+
+    def __init__(self, required):
+        self.counts = dict.fromkeys(required, 0)
+        self.last = {}
+        self.start = None
+        self.now = None
+        self.errors = set()
+
+    def record(self, key, value):
+        if key not in self.counts:
+            return
+        if key in self.last:
+            gap = value - self.last[key]
+            if gap <= 0:
+                self.errors.add(f'{key}: non-increasing timestamp')
+            elif self.start is not None and gap > MAX_GAP:
+                self.errors.add(f'{key}: sample gap exceeds {MAX_GAP} s')
+        self.last[key] = value
+        if self.start is not None:
+            self.counts[key] += 1
+
+    def advance(self, now):
+        if self.start is None:
+            if now <= 0 or len(self.last) != len(self.counts):
+                return None
+            self.start = now
+        elif now < self.now:
+            self.errors.add('Simulation clock moved backwards')
+        self.now = now
+        for key, value in self.last.items():
+            if now - value > MAX_GAP:
+                self.errors.add(f'{key}: stale for more than {MAX_GAP} s')
+        return now - self.start
+
+    def rates(self):
+        elapsed = self.now - self.start if self.start is not None else 0.0
+        rates = {}
+        for key, count in self.counts.items():
+            rate = count / elapsed if elapsed > 0 else 0.0
+            rates[key] = round(rate, 2)
+            expected = EXPECTED_HZ[key]
+            if not expected * 0.7 < rate < expected * 1.3:
+                self.errors.add(f'{key}: unexpected simulation-time rate {rate:.2f} Hz')
+        return rates
+
+
 def stamp(message):
     value = message.header.stamp
     return value.sec + value.nanosec * 1e-9
@@ -30,16 +82,14 @@ def main():
     rclpy.init()
     node = Node('check_sanehal_sim', parameter_overrides=[
         rclpy.parameter.Parameter('use_sim_time', value=True)])
-    samples = {key: [] for key in ('cloud', 'imu', 'truth', 'wheel', 'lio')}
+    required = ['cloud', 'imu', 'truth', 'wheel'] + (['lio'] if args.require_lio else [])
+    measurement = Measurement(required)
     latest = {}
     errors = []
 
     def callback(key):
         def receive(message):
-            value = stamp(message)
-            if samples[key] and value <= samples[key][-1]:
-                errors.append(f'{key}: non-increasing timestamp')
-            samples[key].append(value)
+            measurement.record(key, stamp(message))
             latest[key] = message
         return receive
 
@@ -54,24 +104,22 @@ def main():
             kind, topic, callback(key), qos_profile_sensor_data))
     publisher = node.create_publisher(TwistStamped, '/sanehal_base_controller/cmd_vel', 10)
     deadline = time.monotonic() + args.timeout
-    start = None
     start_position = None
     displacement = 0.0
     lio_start = None
     lio_displacement = None
-    ready = False
-    required = ['cloud', 'imu', 'truth', 'wheel'] + (['lio'] if args.require_lio else [])
     try:
         while time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.02)
-            if not all(samples[key] for key in required):
+            elapsed = measurement.advance(node.get_clock().now().nanoseconds * 1e-9)
+            if measurement.errors:
+                break
+            if elapsed is None:
                 continue
-            if start is None:
-                start = node.get_clock().now().nanoseconds * 1e-9
+            if start_position is None:
                 start_position = latest['truth'].pose.pose.position
                 if 'lio' in latest:
                     lio_start = latest['lio'].pose.pose.position
-            elapsed = node.get_clock().now().nanoseconds * 1e-9 - start
             if args.drive:
                 command = TwistStamped()
                 command.header.stamp = node.get_clock().now().to_msg()
@@ -79,9 +127,8 @@ def main():
                 command.twist.linear.x = 0.1 if 1.0 <= elapsed < 4.0 else 0.0
                 publisher.publish(command)
             if elapsed >= 5.0:
-                ready = True
                 break
-        if not ready:
+        else:
             errors.append('Timed out waiting for five simulated seconds and required topics')
         if 'cloud' in latest:
             message = latest['cloud']
@@ -107,14 +154,8 @@ def main():
             lio_displacement = math.hypot(position.x - lio_start.x, position.y - lio_start.y)
             if args.drive and abs(lio_displacement - displacement) > 0.10:
                 errors.append('LIO and ground-truth displacement differ by more than 0.10 m')
-        rates = {}
-        for key in required:
-            values = samples[key]
-            rate = (len(values) - 1) / (values[-1] - values[0]) if len(values) > 1 else 0.0
-            rates[key] = round(rate, 2)
-            expected = 200 if key == 'imu' else 10 if key in ('cloud', 'lio') else 50
-            if not expected * 0.7 < rate < expected * 1.3:
-                errors.append(f'{key}: unexpected simulation-time rate {rate:.2f} Hz')
+        rates = measurement.rates()
+        errors.extend(measurement.errors)
         for key in ('truth', 'wheel', 'lio'):
             if key in latest:
                 position = latest[key].pose.pose.position
@@ -126,7 +167,7 @@ def main():
     except KeyboardInterrupt:
         errors.append('Interrupted')
     finally:
-        if args.drive and start is not None and rclpy.ok():
+        if args.drive and measurement.start is not None and rclpy.ok():
             command = TwistStamped()
             command.header.stamp = node.get_clock().now().to_msg()
             publisher.publish(command)

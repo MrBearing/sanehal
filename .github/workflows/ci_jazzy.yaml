@@ -17,8 +17,8 @@ jobs:
         os: [ubuntu-24.04]
         ros_distribution: [jazzy]
     steps:
-      - uses: actions/checkout@v3
-      - uses: ros-tooling/setup-ros@v0.7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ros-tooling/setup-ros@2d60e14bc521d89ecbf9b5a9703159fdae7b993e # 0.7.22
         with:
           required-ros-distributions: ${{ matrix.ros_distribution }}
       # HesaiLidar_ROS_2.0 v2.0.12 uses these libraries but does not declare
@@ -28,7 +28,7 @@ jobs:
           apt-get update
           apt-get install -y libboost-all-dev libyaml-cpp-dev
       - name: Build and Test
-        uses: ros-tooling/action-ros-ci@v0.3
+        uses: ros-tooling/action-ros-ci@3a640b10f09b756dabe556dac5413aba369f71b0 # 0.4.8
         with:
           target-ros2-distro: ${{ matrix.ros_distribution }}
           ref: ${{ github.event.pull_request.head.sha }}
@@ -39,3 +39,5 @@ jobs:
             sanehal_bringup
             sanehal_operator
             sanehal_vehicle_description
+            sanehal_sim
+            sanehal_slam3d

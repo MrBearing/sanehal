@@ -8,7 +8,7 @@ SANEHAL-2の統合試験と通常運用は
 [`docs/sanehal2_system_integration.md`](docs/sanehal2_system_integration.md)
 に従ってください。Robot側処理はRaspberry Pi 5、RViz・ゲームパッド・試験統括は
 Operator PCで実行します。
-進行中のIssue #29試験結果は
+Issue #29の試験結果は
 [`docs/issue29_results_2026-08-24.md`](docs/issue29_results_2026-08-24.md)
 に記録します。
 
@@ -21,25 +21,26 @@ Operator PCがUbuntu 24.04以外の場合は、後述のOperator containerを使
 source /opt/ros/jazzy/setup.bash
 ```
 
-### ワークスペース作成とリポジトリのクローン
+### Raspberry Piでのセットアップ
 
-```bash
-mkdir -p ws_sanehal/src
-cd ws_sanehal/src
-git clone git@github.com:MrBearing/sanehal.git
-cd sanehal/
-source /opt/ros/jazzy/setup.bash
-./setup.bash
-```
-
-`setup.bash`は`.repos`に固定したsource dependencyを、まだ存在しない場合だけ
-workspaceへimportします。既存repositoryを`pull`しません。Hesai driver v2.0.12が
-package manifestに宣言していないsystem dependencyも先に導入してください。
+Raspberry Piでは本体だけをクローンします。Hesaiドライバーの追加依存とセットアップツールを先に導入します。
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y libboost-all-dev libyaml-cpp-dev python3-rosdep python3-vcstool
+sudo apt-get install -y libboost-all-dev libyaml-cpp-dev python3-rosdep python3-vcstool python3-colcon-common-extensions
+mkdir -p ~/ws_sanehal/src
+cd ~/ws_sanehal/src
+git clone --branch jazzy https://github.com/MrBearing/sanehal.git
+cd sanehal
+source /opt/ros/jazzy/setup.bash
+./setup.bash --robot
 ```
+
+`--robot` は実機の起動に必要なソースを `build_depends.repos` から取得します。
+Operator用のPlayStationライブラリは取り込みません。Operatorもネイティブで
+ビルドする場合は引数なしの `./setup.bash` を使ってください。
+どちらのモードも既存のチェックアウトを更新せず、指定したパッケージの依存関係だけを
+`rosdep` に渡します。別リポジトリのシミュレーターは対象外です。
 
 ### JT16とDynamixelのrulesファイル追加とデバイス再起動
 
@@ -60,12 +61,17 @@ group追加後はログアウトして再ログインしてください。
 
 [参考](http://linux-tips.org/t/prevent-modem-manager-to-capture-usb-serial-devices/284/2)
 
-## ビルド方法
+## Raspberry Piでのビルド
+
+ワークスペースのルートで実行します。Operatorも含める場合は引数なしでセットアップし、
+下記の `--packages-up-to sanehal_bringup` を両方とも `--packages-up-to sanehal` に変更します。
+
 ```bash
 source /opt/ros/jazzy/setup.bash
-colcon build --symlink-install
+cd ~/ws_sanehal
+colcon build --symlink-install --packages-up-to sanehal_bringup
 source install/setup.bash
-colcon test
+colcon test --packages-up-to sanehal_bringup
 colcon test-result --verbose
 ```
 
@@ -82,6 +88,7 @@ JazzyをUbuntu 24.04 container内で実行します。VS Codeを使わない通�
 次の通りです。詳細は `sanehal_operator/README.md` を参照してください。
 
 ```bash
+cd ~/ws_sanehal/src/sanehal
 ROS_DOMAIN_ID=42 scripts/operator/configure.sh  # 配備ごとに値を選ぶ
 scripts/operator/up.sh
 ```
@@ -113,8 +120,21 @@ ros2 launch sanehal_bringup sanehal.launch.py use_mock_hardware:=true \
   start_lidar:=false start_pointcloud_to_laserscan:=false start_slam:=false
 ```
 
-## 実機なしで3D LiDAR SLAMを試す
+## 開発PCでシミュレーションを使う
 
-Gazebo Harmonic上の仮想SANEHAL・16層LiDAR・IMUを使う手順は
-[`sanehal_sim/README.md`](sanehal_sim/README.md)を参照してください。
-実機のDynamixel／JT16ドライバーを起動せず、FAST-LIO2のROS 2移植版を評価できます。
+[シミュレーション用リポジトリ](https://github.com/MrBearing/sanehal_sim)を
+本体と同じ `src` の下に並べます。本体を旧版から更新する場合は、先に本体の
+`jazzy` を更新し、同名のシミュレーションパッケージが残っていないことを確認してください。
+
+```bash
+cd ~/ws_sanehal/src
+# 本体の sanehal/ がある状態で、初回だけ実行
+git clone --branch jazzy https://github.com/MrBearing/sanehal_sim.git
+cd sanehal_sim
+scripts/sim/run.sh --headless
+```
+
+Dockerでの走行試験、GUI、ネイティブビルドの手順は
+[シミュレーターのREADME](https://github.com/MrBearing/sanehal_sim#readme)を参照してください。
+実機とシミュレーションは同名の速度指令トピックを使います。実機用のRobot・Operatorは
+同一ドメイン、シミュレーションは別ドメイン（既定101）で運用してください。

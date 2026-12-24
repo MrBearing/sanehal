@@ -42,19 +42,25 @@ Operator host distribution is not a substitute for this check.
 ```bash
 source /opt/ros/jazzy/setup.bash
 sudo apt-get update
-sudo apt-get install -y libboost-all-dev libyaml-cpp-dev python3-rosdep python3-vcstool
+sudo apt-get install -y libboost-all-dev libyaml-cpp-dev python3-rosdep python3-vcstool python3-colcon-common-extensions
 mkdir -p /tmp/sanehal_ws/src
 cd /tmp/sanehal_ws/src
-git clone --branch feature/issue-29-system-integration \
+git clone --branch jazzy \
   https://github.com/MrBearing/sanehal.git
 cd sanehal
 ./setup.bash
 cd /tmp/sanehal_ws
-colcon build --symlink-install
+colcon build --symlink-install --packages-up-to sanehal
 source install/setup.bash
-colcon test
+colcon test --packages-up-to sanehal
 colcon test-result --verbose
 ```
+
+These commands cover Robot and Operator. On the Raspberry Pi, use
+`./setup.bash --robot` and select `--packages-up-to sanehal_bringup` for both
+build and test. Only development PCs need the separate
+[simulation checkout](https://github.com/MrBearing/sanehal_sim).
+Keep simulated traffic isolated from the Robot domain.
 
 For a pre-push local run, mount the current checkout instead of cloning an
 unpublished branch. Never reuse source dependency checkouts from a different

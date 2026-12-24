@@ -27,6 +27,7 @@ if(BUILD_TESTING)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
   ament_add_pytest_test(operator_contract test/test_operator_contract.py)
+  ament_add_pytest_test(operator_lifecycle test/test_operator_lifecycle.py TIMEOUT 75)
 endif()
 
 ament_package()

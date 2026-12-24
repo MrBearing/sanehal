@@ -1,4 +1,7 @@
+import os
 from pathlib import Path
+import shutil
+import subprocess
 
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
@@ -106,3 +109,39 @@ def test_rviz_monitoring_contract():
     pointcloud = pointcloud.split('Class: rviz_default_plugins/TF', 1)[0]
     assert 'Value: false' in pointcloud
     assert 'Fixed Frame: map' in config
+
+
+def test_reconnect_recreates_only_the_configured_gamepad_service(tmp_path):
+    scripts = tmp_path / 'scripts' / 'operator'
+    scripts.mkdir(parents=True)
+    up = shutil.copy(REPOSITORY_ROOT / 'scripts' / 'operator' / 'up.sh', scripts)
+    # Fake Compose and X authentication. No device is opened.
+    for name, body in [('docker', 'echo "$@"'), ('xauth', 'exit 0')]:
+        fake = tmp_path / name
+        fake.write_text('#!/bin/sh\n' + body + '\n')
+        fake.chmod(0o755)
+    env = dict(os.environ, DISPLAY=':99', PATH=f'{tmp_path}:{os.environ["PATH"]}')
+
+    def run():
+        return subprocess.run(['bash', up], env=env, text=True, capture_output=True)
+
+    link = tmp_path / 'pad-event-joystick'
+    config = tmp_path / '.env'
+    config.write_text('GAMEPAD_DEVICE=\n')
+    monitor = run()
+    assert monitor.returncode == 0
+    assert '--force-recreate' not in monitor.stdout
+    config.write_text(f'GAMEPAD_DEVICE=/dev/null\nGAMEPAD_BY_ID={link}\n')
+    for _ in range(2):
+        link.symlink_to('/dev/null')
+        start = run()
+        assert start.returncode == 0
+        assert 'compose.operator.gamepad.yaml' in start.stdout
+        assert '--force-recreate' in start.stdout
+        link.unlink()
+        assert run().returncode != 0
+    link.symlink_to('/dev/zero')
+    changed = run()
+    assert changed.returncode != 0
+    assert 'Gamepad device changed' in changed.stderr
+    assert 'compose' not in changed.stdout

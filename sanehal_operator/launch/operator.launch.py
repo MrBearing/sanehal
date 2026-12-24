@@ -1,5 +1,5 @@
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, Shutdown
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -53,6 +53,7 @@ def generate_launch_description():
         package='rviz2',
         executable='rviz2',
         name='sanehal_operator_rviz',
+        on_exit=[Shutdown(reason='sanehal_operator_rviz exited')],
         output='screen',
         arguments=['-d', rviz_config_file, '-f', fixed_frame],
         parameters=[{'use_sim_time': use_sim_time}],
@@ -63,6 +64,7 @@ def generate_launch_description():
         executable='joy_node',
         namespace='operator',
         name='joy',
+        on_exit=[Shutdown(reason='joy exited')],
         output='screen',
         parameters=[gamepad_config_file],
         condition=IfCondition(enable_teleop),
@@ -72,6 +74,7 @@ def generate_launch_description():
         executable='gamepad_teleop_node',
         namespace='operator',
         name='gamepad_teleop',
+        on_exit=[Shutdown(reason='gamepad_teleop exited')],
         output='screen',
         parameters=[
             gamepad_config_file,

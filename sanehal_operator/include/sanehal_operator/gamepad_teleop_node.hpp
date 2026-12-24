@@ -18,6 +18,7 @@ class GamepadTeleopNode : public rclcpp::Node
 {
 public:
   explicit GamepadTeleopNode(const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
+  void stop_before_shutdown();
 
 private:
   using Joy = sensor_msgs::msg::Joy;
@@ -28,6 +29,7 @@ private:
   void on_watchdog();
   void publish_command(double linear, double angular);
   void publish_stop();
+  void disarm();
   static double apply_deadzone(double value, double deadzone);
 
   std::unique_ptr<p9n_interface::PlayStationInterface> gamepad_;
@@ -47,7 +49,9 @@ private:
   std::chrono::steady_clock::time_point last_joy_time_;
   bool joy_received_{false};
   bool command_active_{false};
-  bool timeout_stop_sent_{false};
+  bool monitor_ready_{false};
+  bool armed_{false};
+  bool stopping_{false};
   mutable std::mutex mutex_;
 };
 

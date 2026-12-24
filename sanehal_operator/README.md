@@ -105,6 +105,26 @@ ros2 launch sanehal_operator operator.launch.py
 ros2 launch sanehal_operator operator.launch.py fixed_frame:=odom
 ```
 
+## Monitoring and recovery
+
+Closing RViz, an X11 startup failure, or an exit of either gamepad process
+shuts down the whole Operator launch. The teleop node requests zero velocity
+before ROS shutdown. A process kill or a network fault may prevent delivery.
+The Robot controller timeout remains independent.
+
+After startup, a Joy timeout, a malformed stick sample or loss of the RViz
+node, release L1 and center the left stick, then press L1 again. A held button
+alone cannot re-enable motion. Teleop expects the launch node
+`/sanehal_operator_rviz`. Its presence cannot detect a frozen GUI, a stale map
+or loss of the Robot network. Release L1 whenever monitoring is impaired.
+Stop the Operator, verify the display and input connection, then restart
+manually with `scripts/operator/up.sh` and verify the displays before driving.
+
+The Operator image binds the OccupancyGrid palette sampler at shader link time
+on the known Jazzy shader. The workaround uses GL_ARB_shading_language_420pack.
+For incompatible drivers, build with `--build-arg RVIZ_PALETTE_FIX=0` to test
+the original shader. See the [bench results](../docs/phase3_operator.md).
+
 ## Diagnostics
 
 Run checks in this order so network, DDS, QoS, TF/time, and GUI failures do not
@@ -219,9 +239,10 @@ ros2 launch sanehal_operator operator.launch.py \
   enable_teleop:=true gamepad_model:=DualSense
 ```
 
-USB removal must stop the Robot. If reconnection creates a different `eventN`,
-the existing Docker device mapping cannot follow it. Re-run `configure.sh` and
-recreate the service with `up.sh`. Do not broaden device access to avoid this
+After USB removal, verify the stop and shut down the old Operator. Re-run
+`configure.sh` with the same by-id selection and restart with `up.sh`. With
+gamepad mode enabled this forces container recreation even if the kernel
+reuses the same `eventN`. A missing or changed link blocks startup. Do not broaden device access to avoid this
 explicit recovery step. A charge-only cable will power a controller without
 creating an input device; use a known USB data cable. Secure the cable so it
 cannot enter the wheels or pull the Operator PC.

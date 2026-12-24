@@ -159,6 +159,13 @@ debugging, then disable it again.
 
 ## Teleoperation safety sequence
 
+The [Phase 3 bench report](phase3_operator.md) covers mock Joy and map tests.
+Before each run verify that RViz is updating. Closing RViz terminates the
+Operator launch. A frozen display or network outage can leave its process alive.
+Release L1 if monitoring degrades and confirm the Robot has stopped. After any
+input timeout, release L1 and center the stick before pressing L1 again.
+Record command stop and wheel stop separately, including on an RViz crash.
+
 1. With Robot drive power disabled, inspect `joy_enumerate_devices`, run
    `p9n_test`, and confirm `/operator/joy`. After each USB connection, press the
    controller's PS button and verify that axes leave their neutral values and
@@ -166,7 +173,7 @@ debugging, then disable it again.
    present but remain neutral; reconnect, press PS, and repeat this check.
    A USB reconnect creates a new Linux event device even when the by-id link
    resolves to the same `/dev/input/eventN`. Re-run `configure.sh` and recreate
-   the Operator container before pressing PS; an existing container retains the
+   the Operator container using `up.sh` before pressing PS; an existing container retains the
    stale device handle and its Joy stream eventually stops.
 2. Raise the wheels. Confirm moving axes without L1 produces no nonzero command.
 3. Hold L1 and test forward, reverse, left/right arcs, and in-place turns.

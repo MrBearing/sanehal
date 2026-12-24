@@ -39,6 +39,11 @@ RUN source /opt/ros/jazzy/setup.bash \
     && mkdir -p /workspaces/sanehal/build /workspaces/sanehal/install /workspaces/sanehal/log \
     && chown -R "${USER_UID}:${USER_GID}" /workspaces
 
+COPY docker/operator/rviz_palette.py /tmp/rviz_palette.py
+ARG RVIZ_PALETTE_FIX=1
+RUN if [ "${RVIZ_PALETTE_FIX}" = 1 ]; then python3 /tmp/rviz_palette.py; fi \
+    && rm /tmp/rviz_palette.py
+
 COPY docker/operator/entrypoint.sh /usr/local/bin/sanehal-operator-entrypoint
 RUN chmod 0755 /usr/local/bin/sanehal-operator-entrypoint
 

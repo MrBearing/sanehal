@@ -12,6 +12,8 @@
         </xacro:if>
         <xacro:unless value="${use_mock_hardware}">
           <plugin>dynamixel_hardware_interface/DynamixelHardware</plugin>
+          <!-- ROBOTIS 1.5.5 publishes an empty torque map. Use register feedback. -->
+          <param name="dynamixel_state_pub_msg_name">dynamixel_hardware_interface/dxl_state_raw</param>
           <param name="port_name">${dynamixel_port}</param>
           <param name="baud_rate">${dynamixel_baud_rate}</param>
           <param name="error_timeout_ms">500</param>
@@ -44,6 +46,7 @@
         <state_interface name="Present Current"/>
         <state_interface name="Present Position"/>
         <state_interface name="Present Velocity"/>
+        <state_interface name="Torque Enable"/>
         <param name="Operating Mode">1</param>
         <param name="Return Delay Time">0</param>
         </gpio>
@@ -54,6 +57,7 @@
         <state_interface name="Present Current"/>
         <state_interface name="Present Position"/>
         <state_interface name="Present Velocity"/>
+        <state_interface name="Torque Enable"/>
         <param name="Operating Mode">1</param>
         <param name="Return Delay Time">0</param>
         </gpio>

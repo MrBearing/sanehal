@@ -133,6 +133,7 @@ def generate_launch_description():
     nodes = [
         launch_arg,
         control_node,
+        Node(package='sanehal_bringup', executable='dxl_state'),
         robot_state_pub_node,
         joint_state_broadcaster_spawner,
         delay_rviz_after_joint_state_broadcaster_spawner,

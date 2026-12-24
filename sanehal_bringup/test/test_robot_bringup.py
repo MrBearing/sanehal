@@ -5,6 +5,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import SetRemap
 import launch_testing.actions
 from nav_msgs.msg import Odometry
 import pytest
@@ -29,7 +30,13 @@ def generate_test_description():
             'start_slam': 'false',
         }.items(),
     )
-    return LaunchDescription([bringup, launch_testing.actions.ReadyToTest()])
+    # controller_manager loads its plugin from the received robot description.
+    # Never accept a hardware URDF published by another stack during this test.
+    return LaunchDescription([
+        SetRemap(src='/robot_description', dst='/test/mock_robot_description'),
+        bringup,
+        launch_testing.actions.ReadyToTest(),
+    ])
 
 
 class TestRobotBringup(unittest.TestCase):

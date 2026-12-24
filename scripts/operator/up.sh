@@ -10,6 +10,7 @@ if [ ! -f .env ]; then
 fi
 
 compose_files=(-f compose.operator.yaml)
+up_options=(--build)
 
 gamepad_device=$(sed -n 's/^GAMEPAD_DEVICE=//p' .env | tail -n 1)
 if [ -n "${gamepad_device}" ]; then
@@ -32,6 +33,8 @@ if [ -n "${gamepad_device}" ]; then
     echo "Configured gamepad device disappeared. Reconnect USB and rerun configure.sh." >&2
     exit 1
   fi
+  # A reconnected USB device can reuse the old path with a different inode.
+  up_options+=(--force-recreate)
   compose_files+=(-f compose.operator.gamepad.yaml)
 fi
 
@@ -60,4 +63,4 @@ else
   exit 1
 fi
 
-exec docker compose "${compose_files[@]}" up --build operator
+exec docker compose "${compose_files[@]}" up "${up_options[@]}" operator

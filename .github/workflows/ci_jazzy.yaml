@@ -23,10 +23,10 @@ jobs:
           required-ros-distributions: ${{ matrix.ros_distribution }}
       # HesaiLidar_ROS_2.0 v2.0.12 uses these libraries but does not declare
       # them in its package.xml, so rosdep cannot install them for the driver.
-      - name: Install Hesai driver system dependencies
+      - name: Install Hesai driver dependencies and virtual display
         run: |
           apt-get update
-          apt-get install -y libboost-all-dev libyaml-cpp-dev
+          apt-get install -y libboost-all-dev libyaml-cpp-dev xvfb
       - name: Build and Test
         uses: ros-tooling/action-ros-ci@3a640b10f09b756dabe556dac5413aba369f71b0 # 0.4.8
         with:

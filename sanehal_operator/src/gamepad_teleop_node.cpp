@@ -89,21 +89,34 @@ double GamepadTeleopNode::apply_deadzone(double value, double deadzone)
 void GamepadTeleopNode::on_joy(Joy::ConstSharedPtr message)
 {
   std::lock_guard<std::mutex> lock(mutex_);
-  last_joy_time_ = std::chrono::steady_clock::now();
+  if (stopping_ || !monitor_ready_) {return;}
+
+  const auto received = std::chrono::steady_clock::now();
+  // A returning sample may arrive before the next watchdog tick.
+  if (joy_received_ && received - last_joy_time_ > joy_timeout_) {
+    disarm();
+  }
+  last_joy_time_ = received;
   joy_received_ = true;
-  timeout_stop_sent_ = false;
 
   try {
     gamepad_->setJoyMsg(message);
+    const auto ly = gamepad_->tiltedStickLY();
+    const auto lx = gamepad_->tiltedStickLX();
+    if (!std::isfinite(ly) || !std::isfinite(lx)) {
+      throw std::invalid_argument("Non-finite stick input");
+    }
+    const double linear_axis = apply_deadzone(ly, deadzone_);
+    const double angular_axis = apply_deadzone(lx, deadzone_);
+    const bool turbo = button_pressed(turbo_button_);
     if (!button_pressed(deadman_button_)) {
       if (command_active_) {publish_stop();}
       command_active_ = false;
+      if (linear_axis == 0.0 && angular_axis == 0.0) {armed_ = true;}
       return;
     }
+    if (!armed_) {return;}
 
-    const bool turbo = button_pressed(turbo_button_);
-    const double linear_axis = apply_deadzone(gamepad_->tiltedStickLY(), deadzone_);
-    const double angular_axis = apply_deadzone(gamepad_->tiltedStickLX(), deadzone_);
     publish_command(
       (turbo ? turbo_linear_speed_ : linear_speed_) * linear_axis,
       (turbo ? turbo_angular_speed_ : angular_speed_) * angular_axis);
@@ -111,21 +124,41 @@ void GamepadTeleopNode::on_joy(Joy::ConstSharedPtr message)
   } catch (const std::exception & error) {
     RCLCPP_ERROR_THROTTLE(
       get_logger(), *get_clock(), 2000, "Invalid Joy message: %s", error.what());
-    publish_stop();
-    command_active_ = false;
+    disarm();
   }
+}
+
+void GamepadTeleopNode::disarm()
+{
+  armed_ = false;
+  command_active_ = false;
+  joy_received_ = false;
+  publish_stop();
 }
 
 void GamepadTeleopNode::on_watchdog()
 {
   std::lock_guard<std::mutex> lock(mutex_);
-  if (!joy_received_ || timeout_stop_sent_) {return;}
-  if (std::chrono::steady_clock::now() - last_joy_time_ > joy_timeout_) {
+  if (stopping_) {return;}
+
+  // Launch handles process exit. Also inhibit motion before RViz joins the graph.
+  const auto nodes = get_node_names();
+  const bool ready =
+    std::find(nodes.begin(), nodes.end(), "/sanehal_operator_rviz") != nodes.end();
+  if (monitor_ready_ && !ready) {disarm();}
+  monitor_ready_ = ready;
+
+  if (joy_received_ && std::chrono::steady_clock::now() - last_joy_time_ > joy_timeout_) {
     RCLCPP_WARN(get_logger(), "Joy input timed out; commanding stop");
-    publish_stop();
-    command_active_ = false;
-    timeout_stop_sent_ = true;
+    disarm();
   }
+}
+
+void GamepadTeleopNode::stop_before_shutdown()
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  stopping_ = true;
+  disarm();
 }
 
 void GamepadTeleopNode::publish_command(double linear, double angular)
@@ -149,7 +182,13 @@ int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
   try {
-    rclcpp::spin(std::make_shared<sanehal_operator::GamepadTeleopNode>());
+    auto node = std::make_shared<sanehal_operator::GamepadTeleopNode>();
+    auto context = node->get_node_base_interface()->get_context();
+    context->add_pre_shutdown_callback(
+      [weak_node = std::weak_ptr(node)]() {
+        if (auto active = weak_node.lock()) {active->stop_before_shutdown();}
+      });
+    rclcpp::spin(node);
   } catch (const std::exception & error) {
     RCLCPP_FATAL(rclcpp::get_logger("gamepad_teleop"), "%s", error.what());
     rclcpp::shutdown();

@@ -41,6 +41,8 @@ Operator用のPlayStationライブラリは取り込みません。Operatorも�
 ビルドする場合は引数なしの `./setup.bash` を使ってください。
 どちらのモードも既存のチェックアウトを更新せず、指定したパッケージの依存関係だけを
 `rosdep` に渡します。別リポジトリのシミュレーターは対象外です。
+旧版から移行する場合は、[Dynamixel依存の更新とフェーズ3の検証手順](docs/phase3_dependencies.md)
+でソースとビルド後のバージョンを確認してください。
 
 ### JT16とDynamixelのrulesファイル追加とデバイス再起動
 
@@ -123,7 +125,9 @@ ros2 launch sanehal_bringup sanehal.launch.py use_mock_hardware:=true \
 ## 開発PCでシミュレーションを使う
 
 [シミュレーション用リポジトリ](https://github.com/MrBearing/sanehal_sim)を
-本体と同じ `src` の下に並べます。本体を旧版から更新する場合は、先に本体の
+本体と同じ `src` の下に並べます。開発PCで両方を新規に取得する場合は
+[sim_workspace.repos](https://github.com/MrBearing/sanehal_sim/blob/jazzy/sim_workspace.repos)
+も使えます。本体を旧版から更新する場合は、先に本体の
 `jazzy` を更新し、同名のシミュレーションパッケージが残っていないことを確認してください。
 
 ```bash

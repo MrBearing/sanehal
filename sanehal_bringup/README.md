@@ -79,6 +79,29 @@ paths and `/lidar_points`/`/scan` topic names are launch arguments.
 ros2_control GenericSystem only for hardware-free tests; production always uses
 ROBOTIS `dynamixel_hardware_interface`.
 
+### Wheel torque feedback
+
+Rebuild `sanehal_vehicle_description` and `sanehal_bringup` together. The hardware
+launch publishes `/dynamixel_hardware_interface/dxl_state` with the same
+`dynamixel_interfaces/msg/DynamixelState` type and motor ID order. The
+`sanehal_dxl_state` node replaces only `torque_state` using each motor's
+`Torque Enable` register from the existing synchronous read. It does not open
+the port or send commands. Left is ID 2 and right is ID 1.
+
+ROBOTIS 1.5.5 reports both flags as false even with torque enabled
+([upstream PR #121](https://github.com/ROBOTIS-GIT/dynamixel_hardware_interface/pull/121)).
+The original messages are available on `/dynamixel_hardware_interface/dxl_state_raw`
+for diagnosis. Ignore the torque flags on that topic.
+
+Keep the joint state broadcaster's `/dynamic_joint_states` stream enabled.
+At 100 Hz the node pairs samples less than 5 ms apart and drops readings
+50 ms old or older. Missing, stale or malformed feedback means **unknown**.
+Check the timestamp and the stream rate before using the values. The last
+message after shutdown cannot confirm torque-off. Follow the
+[shutdown checks](../docs/sanehal2_system_integration.md#mapping-recovery-and-shutdown).
+
+### Hardware-free checks
+
 For drive/TF diagnostics without serial devices:
 
 ```bash

@@ -7,12 +7,13 @@ repositories:
   DynamixelSDK:
     type: git
     url: https://github.com/ROBOTIS-GIT/DynamixelSDK.git
-    # ROBOTIS Jazzy revision validated for the Issue #29 integration baseline.
-    version: 69b30fcab2fb1200b9b7aa884350352393f79552
+    # ROBOTIS Jazzy 4.1.0
+    version: 516ae8632c593d7c84afd2bdee2a2fac965305cc
   dynamixel_hardware_interface:
     type: git
     url: https://github.com/ROBOTIS-GIT/dynamixel_hardware_interface.git
-    version: 3375b3d0c99c5bcdab11b2dc15c89a2923e2bca2
+    # ROBOTIS Jazzy 1.5.5
+    version: 1255c42ab41233d8ce8059ed6a8f4202cd424cc8
   dynamixel_interfaces:
     type: git
     url: https://github.com/ROBOTIS-GIT/dynamixel_interfaces.git

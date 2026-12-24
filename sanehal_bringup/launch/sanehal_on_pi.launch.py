@@ -4,7 +4,10 @@ import time
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
 from launch.conditions import IfCondition
-from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import (
+    AndSubstitution, Command, FindExecutable, LaunchConfiguration, NotSubstitution,
+    PathJoinSubstitution,
+)
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -124,4 +127,10 @@ def generate_launch_description():
     return LaunchDescription(arguments + [
         OpaqueFunction(function=_wait_for_dynamixel),
         control_node, robot_state_publisher, controller_spawner,
+        Node(
+            package='sanehal_bringup', executable='dxl_state',
+            condition=IfCondition(
+                AndSubstitution(start_control, NotSubstitution(use_mock_hardware))),
+            parameters=[{'use_sim_time': use_sim_time}],
+        ),
     ])

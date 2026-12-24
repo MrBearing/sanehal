@@ -27,6 +27,10 @@
   <exec_depend>ros2_controllers</exec_depend>
   <exec_depend>hardware_interface</exec_depend>
   <exec_depend>dynamixel_hardware_interface</exec_depend>
+  <exec_depend>dynamixel_interfaces</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>message_filters</exec_depend>
+  <exec_depend>rclpy</exec_depend>
   <exec_depend>hesai_ros_driver</exec_depend>
   <exec_depend>pointcloud_to_laserscan</exec_depend>
   <exec_depend>slam_toolbox</exec_depend>
@@ -38,7 +42,6 @@
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_index_python</test_depend>
   <test_depend>launch_testing_ament_cmake</test_depend>
-  <test_depend>rclpy</test_depend>
   <test_depend>sensor_msgs_py</test_depend>
   <test_depend>nav_msgs</test_depend>
   <test_depend>tf2_ros</test_depend>

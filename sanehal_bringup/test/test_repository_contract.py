@@ -1,5 +1,8 @@
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 
 import yaml
 
@@ -28,7 +31,7 @@ def test_setup_does_not_update_existing_source_repositories():
     assert 'vcs pull' not in setup
     assert 'ROS_DISTRO:-' in setup
     assert '--rosdistro jazzy' in setup
-    assert 'for command_name in vcs rosdep; do' in setup
+    assert 'for command_name in vcs rosdep colcon; do' in setup
 
 
 def test_wheel_cylinder_axial_inertia_stays_on_local_z():
@@ -71,3 +74,39 @@ def test_issue_29_runbook_keeps_safety_and_evidence_gates():
         'Issue #47',
     ):
         assert required in runbook
+
+
+def test_setup_scopes_import_and_rosdep_to_selected_packages(tmp_path):
+    # Exercise colcon discovery with a sibling checkout, without installing anything.
+    root = tmp_path / 'src' / 'sanehal'
+    root.mkdir(parents=True)
+    for name in ('setup.bash', 'build_depends.repos'):
+        shutil.copy(REPOSITORY_ROOT / name, root)
+    for manifest in REPOSITORY_ROOT.glob('sanehal*/package.xml'):
+        target = root / manifest.parent.name
+        target.mkdir()
+        shutil.copy(manifest, target)
+    simulator = root.parent / 'sanehal_sim'
+    simulator.mkdir()
+    (simulator / 'package.xml').write_text(
+        (root / 'sanehal' / 'package.xml').read_text().replace(
+            '<name>sanehal</name>', '<name>sanehal_sim</name>'))
+    for name, body in (
+        ('vcs', 'cat > imported.yaml'),
+        ('rosdep', 'echo "$@" >> rosdep.log'),
+    ):
+        command = tmp_path / name
+        command.write_text('#!/bin/sh\n' + body + '\n')
+        command.chmod(0o755)
+    env = dict(os.environ, ROS_DISTRO='jazzy', PATH=f"{tmp_path}:{os.environ['PATH']}")
+    for args in (['--robot'], []):
+        (tmp_path / 'rosdep.log').write_text('')
+        subprocess.run(['bash', root / 'setup.bash', *args], cwd=tmp_path, env=env, check=True)
+        repos = yaml.safe_load((tmp_path / 'imported.yaml').read_text())['repositories']
+        paths = (tmp_path / 'rosdep.log').read_text()
+        assert 'HesaiLidar_ROS_2.0' in repos
+        assert 'sanehal_vehicle_description' in paths
+        assert 'sanehal_bringup' in paths
+        assert 'sanehal_sim' not in paths
+        assert ('sanehal_operator' in paths) == (not args)
+        assert ('PlayStation-JoyInterface-ROS2' in repos) == (not args)

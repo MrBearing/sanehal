@@ -39,5 +39,3 @@ jobs:
             sanehal_bringup
             sanehal_operator
             sanehal_vehicle_description
-            sanehal_sim
-            sanehal_slam3d

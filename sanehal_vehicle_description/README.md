@@ -23,9 +23,9 @@ link原点が底面中心のため、box中心はz方向へ `0.032` [m] offset�
 ## 概要
 台車部分コントロール用のパッケージ
 
-ビルドにはROBOTIS公式のDynamixelSDK、dynamixel_hardware_interface、
+実機の駆動にはROBOTIS公式のDynamixelSDK、dynamixel_hardware_interface、
 dynamixel_interfacesが必要です。`build_depends.repos`から取得できます。
-ros2_controlを使用して実装します。
+ドライバーへの依存は `sanehal_bringup` で宣言します。シミュレーションではこのパッケージの車体モデルを共有します。
 
 左車輪はDynamixel ID 2、右車輪はID 1、baud rate 1 Mbps、velocity modeで構成します。
 実機のmodelは起動時にmodel numberから自動検出されます。モータ取付方向の反転は
